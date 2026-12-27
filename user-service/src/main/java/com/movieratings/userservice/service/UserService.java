@@ -9,12 +9,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import com.movieratings.userservice.IUser;
 import com.movieratings.userservice.model.UserServiceDtos.*;
 
 /** File-backed accounts and process-local, revocable sessions. */
 @Service
+@Primary
 public class UserService implements IUser {
     private final UserStore store;
     private final UserSettingsStore settingsStore;

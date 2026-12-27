@@ -8,31 +8,36 @@ import com.movieratings.userservice.service.UserException;
 
 @RestController
 @RequestMapping("/users")
-public class UserController {
+public class UserController implements IUser {
     private final IUser users;
 
     public UserController(IUser users) { this.users = users; }
 
+    @Override
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse createUser(@RequestBody CreateUserRequest request) {
         return users.createUser(request);
     }
 
+    @Override
     @PostMapping("/login")
     public LoginResponse login(@RequestBody LoginRequest request) { return users.login(request); }
 
+    @Override
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         users.logout(token(authorization));
     }
 
+    @Override
     @GetMapping("/me")
-    public UserResponse currentUser(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+    public UserResponse getCurrentUser(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return users.getCurrentUser(token(authorization));
     }
 
+    @Override
     @PutMapping("/me/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
@@ -40,6 +45,7 @@ public class UserController {
         users.changePassword(token(authorization), request);
     }
 
+    @Override
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteUser(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
@@ -54,17 +60,20 @@ public class UserController {
         return authorization.substring(7);
     }
 
+    @Override
     @GetMapping("/me/settings")
-    public UserSettingsResponse settings(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+    public UserSettingsResponse getSettings(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return users.getSettings(token(authorization));
     }
 
+    @Override
     @PatchMapping("/me/settings")
     public UserSettingsResponse updateSettings(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
                                                @RequestBody UpdateUserSettingsRequest request) {
         return users.updateSettings(token(authorization), request);
     }
 
+    @Override
     @DeleteMapping("/me/settings")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetSettings(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {

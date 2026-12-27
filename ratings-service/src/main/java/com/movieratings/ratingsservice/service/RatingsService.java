@@ -5,6 +5,7 @@ import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -13,6 +14,7 @@ import com.movieratings.ratingsservice.model.RatingsServiceDtos.*;
 
 /** File-backed storage for a single application instance. */
 @Service
+@Primary
 public class RatingsService implements IRatings {
     private final Path file;
     private final JsonMapper json = JsonMapper.builder().build();

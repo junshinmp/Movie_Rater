@@ -1,5 +1,6 @@
 package com.movieratings.moviecatalogservice.service;
 
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
 import com.movieratings.moviecatalogservice.IMovieCatalog;
@@ -12,6 +13,7 @@ import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.MovieS
 import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.RecentSearchesResponse;
 
 @Service
+@Primary
 public class MovieCatalogService implements IMovieCatalog {
     private final MovieProvider provider;
     private final CatalogCache cache;

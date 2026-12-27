@@ -5,18 +5,23 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.StreamSupport;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.*;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+
 import com.movieratings.movieinfoservice.IMovieInfo;
 import com.movieratings.movieinfoservice.config.TmdbProperties;
 import com.movieratings.movieinfoservice.model.MovieInfoServiceDtos.*;
 
 /** TMDB gateway adapted from the supplied TMDBService; returns DTOs rather than raw JSON. */
 @Service
+@Primary
 public class TMDBService implements IMovieInfo {
     /** Provider routes are selected by the operation, never supplied by a caller. */
     private enum Operation {
