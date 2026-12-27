@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 import com.movieratings.ratingsservice.IRatings;
-import com.movieratings.ratingsservice.model.*;
+import com.movieratings.ratingsservice.model.RatingsServiceDtos.*;
 
 /** File-backed storage for a single application instance. */
 @Service
@@ -22,12 +22,12 @@ public class RatingsService implements IRatings {
     }
 
     @Override
-    public synchronized RatingResponseDTO saveRating(RatingRequestDTO request) {
+    public synchronized RatingResponse saveRating(RatingRequest request) {
         validateRequest(request);
-        List<RatingResponseDTO> ratings = readRatings();
-        RatingResponseDTO saved = new RatingResponseDTO(request.movieId(), request.userId(), request.rating());
+        List<RatingResponse> ratings = readRatings();
+        RatingResponse saved = new RatingResponse(request.movieId(), request.userId(), request.rating());
         for (int i = 0; i < ratings.size(); i++) {
-            RatingResponseDTO rating = ratings.get(i);
+            RatingResponse rating = ratings.get(i);
             if (rating.userId().equals(request.userId()) && rating.movieId().equals(request.movieId())) {
                 ratings.set(i, saved);
                 writeRatings(ratings);
@@ -40,51 +40,51 @@ public class RatingsService implements IRatings {
     }
 
     @Override
-    public synchronized RatingResponseDTO getRating(String userId, String movieId) {
+    public synchronized RatingResponse getRating(String userId, String movieId) {
         validateId(userId, "userId");
         validateId(movieId, "movieId");
-        for (RatingResponseDTO rating : readRatings()) {
+        for (RatingResponse rating : readRatings()) {
             if (rating.userId().equals(userId) && rating.movieId().equals(movieId)) return rating;
         }
         throw new RatingNotFoundException(userId, movieId);
     }
 
     @Override
-    public synchronized List<RatingResponseDTO> getUserRatings(String userId) {
+    public synchronized List<RatingResponse> getUserRatings(String userId) {
         validateId(userId, "userId");
-        List<RatingResponseDTO> result = new ArrayList<>();
-        for (RatingResponseDTO rating : readRatings()) {
+        List<RatingResponse> result = new ArrayList<>();
+        for (RatingResponse rating : readRatings()) {
             if (rating.userId().equals(userId)) result.add(rating);
         }
         return List.copyOf(result);
     }
 
     @Override
-    public synchronized List<RatingResponseDTO> getMovieRatings(String movieId) {
+    public synchronized List<RatingResponse> getMovieRatings(String movieId) {
         validateId(movieId, "movieId");
-        List<RatingResponseDTO> result = new ArrayList<>();
-        for (RatingResponseDTO rating : readRatings()) {
+        List<RatingResponse> result = new ArrayList<>();
+        for (RatingResponse rating : readRatings()) {
             if (rating.movieId().equals(movieId)) result.add(rating);
         }
         return List.copyOf(result);
     }
 
     @Override
-    public synchronized MovieRatingSummaryResponseDTO getMovieSummary(String movieId) {
-        List<RatingResponseDTO> ratings = getMovieRatings(movieId);
+    public synchronized MovieRatingSummaryResponse getMovieSummary(String movieId) {
+        List<RatingResponse> ratings = getMovieRatings(movieId);
         double total = 0;
-        for (RatingResponseDTO rating : ratings) total += rating.rating();
+        for (RatingResponse rating : ratings) total += rating.rating();
         Double average = ratings.isEmpty() ? null : total / ratings.size();
-        return new MovieRatingSummaryResponseDTO(movieId, ratings.size(), average);
+        return new MovieRatingSummaryResponse(movieId, ratings.size(), average);
     }
 
     @Override
     public synchronized void deleteRating(String userId, String movieId) {
         validateId(userId, "userId");
         validateId(movieId, "movieId");
-        List<RatingResponseDTO> ratings = readRatings();
+        List<RatingResponse> ratings = readRatings();
         for (int i = 0; i < ratings.size(); i++) {
-            RatingResponseDTO rating = ratings.get(i);
+            RatingResponse rating = ratings.get(i);
             if (rating.userId().equals(userId) && rating.movieId().equals(movieId)) {
                 ratings.remove(i);
                 writeRatings(ratings);
@@ -94,7 +94,7 @@ public class RatingsService implements IRatings {
         throw new RatingNotFoundException(userId, movieId);
     }
 
-    private List<RatingResponseDTO> readRatings() {
+    private List<RatingResponse> readRatings() {
         try {
             String content;
             try {
@@ -102,17 +102,17 @@ public class RatingsService implements IRatings {
             } catch (NoSuchFileException exception) {
                 return new ArrayList<>();
             }
-            RatingRequestDTO[] stored = json.readValue(content, RatingRequestDTO[].class);
+            RatingRequest[] stored = json.readValue(content, RatingRequest[].class);
             if (stored == null) throw new IllegalArgumentException("Expected a JSON array");
-            List<RatingResponseDTO> ratings = new ArrayList<>();
-            for (RatingRequestDTO request : stored) {
+            List<RatingResponse> ratings = new ArrayList<>();
+            for (RatingRequest request : stored) {
                 validateRequest(request);
-                for (RatingResponseDTO existing : ratings) {
+                for (RatingResponse existing : ratings) {
                     if (existing.userId().equals(request.userId()) && existing.movieId().equals(request.movieId())) {
                         throw new IllegalArgumentException("Duplicate rating in file");
                     }
                 }
-                ratings.add(new RatingResponseDTO(request.movieId(), request.userId(), request.rating()));
+                ratings.add(new RatingResponse(request.movieId(), request.userId(), request.rating()));
             }
             return ratings;
         } catch (IOException | JacksonException | IllegalArgumentException exception) {
@@ -120,7 +120,7 @@ public class RatingsService implements IRatings {
         }
     }
 
-    private void writeRatings(List<RatingResponseDTO> ratings) {
+    private void writeRatings(List<RatingResponse> ratings) {
         Path temporary = null;
         try {
             Files.createDirectories(file.getParent());
@@ -140,7 +140,7 @@ public class RatingsService implements IRatings {
         }
     }
 
-    private static void validateRequest(RatingRequestDTO request) {
+    private static void validateRequest(RatingRequest request) {
         if (request == null) throw new IllegalArgumentException("Rating request is required");
         validateId(request.userId(), "userId");
         validateId(request.movieId(), "movieId");

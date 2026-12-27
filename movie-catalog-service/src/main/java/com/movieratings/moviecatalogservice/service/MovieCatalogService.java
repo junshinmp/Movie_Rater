@@ -6,10 +6,10 @@ import com.movieratings.moviecatalogservice.IMovieCatalog;
 import com.movieratings.moviecatalogservice.cache.CatalogCache;
 import com.movieratings.moviecatalogservice.client.MovieProvider;
 import com.movieratings.moviecatalogservice.config.CatalogProperties;
-import com.movieratings.moviecatalogservice.model.MovieDetailsResponseDTO;
-import com.movieratings.moviecatalogservice.model.MovieSearchRequestDTO;
-import com.movieratings.moviecatalogservice.model.MovieSearchResponseDTO;
-import com.movieratings.moviecatalogservice.model.RecentSearchesResponseDTO;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.MovieDetailsResponse;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.MovieSearchRequest;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.MovieSearchResponse;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.RecentSearchesResponse;
 
 @Service
 public class MovieCatalogService implements IMovieCatalog {
@@ -24,14 +24,14 @@ public class MovieCatalogService implements IMovieCatalog {
     }
 
     @Override
-    public MovieSearchResponseDTO searchMovies(MovieSearchRequestDTO request) {
+    public MovieSearchResponse searchMovies(MovieSearchRequest request) {
         if (request == null) throw new IllegalArgumentException("Search request is required");
         validateText(request.query(), "query", 200);
         validateText(request.userId(), "userId", 128);
         if (request.page() < 1 || request.page() > 500) throw new IllegalArgumentException("page must be between 1 and 500");
         String query = CatalogCache.normalizeQuery(request.query());
         String key = CatalogCache.searchKey(query, request.page());
-        MovieSearchResponseDTO response = cache.get(key, MovieSearchResponseDTO.class);
+        MovieSearchResponse response = cache.get(key, MovieSearchResponse.class);
         if (response == null) {
             response = provider.search(query, request.page());
             cache.put(key, response, properties.searchTtl());
@@ -41,7 +41,7 @@ public class MovieCatalogService implements IMovieCatalog {
     }
 
     @Override
-    public MovieDetailsResponseDTO getMovie(String movieId) {
+    public MovieDetailsResponse getMovie(String movieId) {
         if (movieId == null || !movieId.matches("[1-9][0-9]{0,9}"))
             throw new IllegalArgumentException("movieId must be a positive TMDB integer ID");
         try {
@@ -50,7 +50,7 @@ public class MovieCatalogService implements IMovieCatalog {
             throw new IllegalArgumentException("movieId must be a positive TMDB integer ID");
         }
         String key = CatalogCache.movieKey(movieId);
-        MovieDetailsResponseDTO response = cache.get(key, MovieDetailsResponseDTO.class);
+        MovieDetailsResponse response = cache.get(key, MovieDetailsResponse.class);
         if (response == null) {
             response = provider.movie(movieId);
             cache.put(key, response, properties.movieTtl());
@@ -59,9 +59,9 @@ public class MovieCatalogService implements IMovieCatalog {
     }
 
     @Override
-    public RecentSearchesResponseDTO getRecentSearches(String userId) {
+    public RecentSearchesResponse getRecentSearches(String userId) {
         validateText(userId, "userId", 128);
-        return new RecentSearchesResponseDTO(userId, cache.recent(userId));
+        return new RecentSearchesResponse(userId, cache.recent(userId));
     }
 
     @Override

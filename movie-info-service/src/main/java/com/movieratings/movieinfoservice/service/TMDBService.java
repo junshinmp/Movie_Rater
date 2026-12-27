@@ -13,7 +13,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import com.movieratings.movieinfoservice.IMovieInfo;
 import com.movieratings.movieinfoservice.config.TmdbProperties;
-import com.movieratings.movieinfoservice.model.*;
+import com.movieratings.movieinfoservice.model.MovieInfoServiceDtos.*;
 
 /** TMDB gateway adapted from the supplied TMDBService; returns DTOs rather than raw JSON. */
 @Service
@@ -38,20 +38,20 @@ public class TMDBService implements IMovieInfo {
     }
 
     @Override
-    public MovieSearchResponseDTO searchMovies(MediaSearchRequestDTO request) {
+    public MovieSearchResponse searchMovies(MediaSearchRequest request) {
         validateSearch(request);
         JsonNode root = search("movie", request);
         var results = nodes(root.path("results")).stream().map(m -> {
             validateMedia(m, "movie");
-            return new MovieSummaryResponseDTO(text(m, "id"), text(m, "title"), text(m, "overview"),
+            return new MovieSummaryResponse(text(m, "id"), text(m, "title"), text(m, "overview"),
                     text(m, "release_date"), text(m, "poster_path"), decimal(m, "vote_average"), integer(m, "vote_count"));
         }).toList();
-        return new MovieSearchResponseDTO(root.path("page").asInt(), root.path("total_pages").asInt(),
+        return new MovieSearchResponse(root.path("page").asInt(), root.path("total_pages").asInt(),
                 root.path("total_results").asInt(), results);
     }
 
     @Override
-    public MediaSearchResponseDTO searchMedia(MediaSearchRequestDTO request) {
+    public MediaSearchResponse searchMedia(MediaSearchRequest request) {
         validateSearch(request);
         JsonNode root = search("multi", request);
         var results = nodes(root.path("results")).stream()
@@ -59,16 +59,16 @@ public class TMDBService implements IMovieInfo {
                 .map(m -> {
                     String type = text(m, "media_type");
                     validateMedia(m, type);
-                    return new MediaSummaryResponseDTO(text(m, "id"), type,
+                    return new MediaSummaryResponse(text(m, "id"), type,
                             text(m, type.equals("tv") ? "name" : "title"), text(m, "overview"),
                             text(m, type.equals("tv") ? "first_air_date" : "release_date"),
                             text(m, "poster_path"), decimal(m, "vote_average"), integer(m, "vote_count"));
                 }).toList();
-        return new MediaSearchResponseDTO(root.path("page").asInt(), root.path("total_pages").asInt(),
+        return new MediaSearchResponse(root.path("page").asInt(), root.path("total_pages").asInt(),
                 root.path("total_results").asInt(), results);
     }
 
-    private JsonNode search(String type, MediaSearchRequestDTO request) {
+    private JsonNode search(String type, MediaSearchRequest request) {
         JsonNode root = fetch("/search/" + type + "?query={query}&include_adult=false&language=en-US&page={page}",
                 false, request.query().strip(), request.page());
         if (!root.path("results").isArray() || !root.path("page").isIntegralNumber()
@@ -78,23 +78,23 @@ public class TMDBService implements IMovieInfo {
     }
 
     @Override
-    public MovieDetailsResponseDTO getMovie(String movieId) {
-        MediaDetailsResponseDTO m = mediaFromId("movie", movieId);
-        return new MovieDetailsResponseDTO(m.mediaId(), m.imdbId(), m.title(), m.originalTitle(), m.overview(),
+    public MovieDetailsResponse getMovie(String movieId) {
+        MediaDetailsResponse m = mediaFromId("movie", movieId);
+        return new MovieDetailsResponse(m.mediaId(), m.imdbId(), m.title(), m.originalTitle(), m.overview(),
                 m.tagline(), m.releaseDate(), m.runtimeMinutes(), m.genres(), m.originalLanguage(), m.status(),
                 m.posterPath(), m.backdropPath(), m.voteAverage(), m.voteCount(), m.cast(), m.directors());
     }
 
     /** Legacy untyped lookup tries TV only if the movie lookup returns 404. */
     @Override
-    public MediaDetailsResponseDTO mediaFromId(String mediaId) {
+    public MediaDetailsResponse mediaFromId(String mediaId) {
         validateId(mediaId);
         try { return mediaFromId("movie", mediaId); }
         catch (MediaNotFoundException exception) { return mediaFromId("tv", mediaId); }
     }
 
     @Override
-    public MediaDetailsResponseDTO mediaFromId(String mediaType, String mediaId) {
+    public MediaDetailsResponse mediaFromId(String mediaType, String mediaId) {
         validateId(mediaId);
         validateType(mediaType);
         JsonNode m = fetch("/" + mediaType + "/{id}?language=en-US&append_to_response=credits,external_ids", true, mediaId);
@@ -107,31 +107,31 @@ public class TMDBService implements IMovieInfo {
         }
         String imdbId = text(m, "imdb_id");
         if (imdbId == null) imdbId = text(m.path("external_ids"), "imdb_id");
-        return new MediaDetailsResponseDTO(text(m, "id"), mediaType, imdbId,
+        return new MediaDetailsResponse(text(m, "id"), mediaType, imdbId,
                 text(m, tv ? "name" : "title"), text(m, tv ? "original_name" : "original_title"),
                 text(m, "overview"), text(m, "tagline"), text(m, tv ? "first_air_date" : "release_date"),
                 runtime, nodes(m.path("genres")).stream().map(g -> text(g, "name")).toList(),
                 text(m, "original_language"), text(m, "status"), text(m, "poster_path"), text(m, "backdrop_path"),
                 decimal(m, "vote_average"), integer(m, "vote_count"),
                 nodes(m.path("credits").path("cast")).stream().limit(10)
-                        .map(c -> new CastMemberResponseDTO(text(c, "name"), text(c, "character"), text(c, "profile_path"))).toList(),
+                        .map(c -> new CastMemberResponse(text(c, "name"), text(c, "character"), text(c, "profile_path"))).toList(),
                 nodes(m.path("credits").path("crew")).stream().filter(c -> "Director".equals(text(c, "job")))
                         .map(c -> text(c, "name")).distinct().toList(),
                 integer(m, "number_of_seasons"), integer(m, "number_of_episodes"));
     }
 
     @Override
-    public MediaExistsResponseDTO mediaExists(String mediaId) {
-        if (!validId(mediaId)) return new MediaExistsResponseDTO(mediaId, false);
+    public MediaExistsResponse mediaExists(String mediaId) {
+        if (!validId(mediaId)) return new MediaExistsResponse(mediaId, false);
         try {
             validateMedia(fetch("/movie/{id}?language=en-US", true, mediaId), "movie");
-            return new MediaExistsResponseDTO(mediaId, true);
+            return new MediaExistsResponse(mediaId, true);
         } catch (MediaNotFoundException exception) {
             try {
                 validateMedia(fetch("/tv/{id}?language=en-US", true, mediaId), "tv");
-                return new MediaExistsResponseDTO(mediaId, true);
+                return new MediaExistsResponse(mediaId, true);
             } catch (MediaNotFoundException missing) {
-                return new MediaExistsResponseDTO(mediaId, false);
+                return new MediaExistsResponse(mediaId, false);
             }
         }
     }
@@ -154,7 +154,7 @@ public class TMDBService implements IMovieInfo {
         }
     }
 
-    private static void validateSearch(MediaSearchRequestDTO request) {
+    private static void validateSearch(MediaSearchRequest request) {
         if (request == null || request.query() == null || request.query().isBlank() || request.query().length() > 200)
             throw new IllegalArgumentException("query must be nonblank and at most 200 characters");
         if (request.page() < 1 || request.page() > 500) throw new IllegalArgumentException("page must be between 1 and 500");

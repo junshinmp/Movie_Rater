@@ -11,7 +11,7 @@ import com.movieratings.moviecatalogservice.cache.CatalogCache;
 import com.movieratings.moviecatalogservice.client.MovieProvider;
 import com.movieratings.moviecatalogservice.config.CatalogProperties;
 import com.movieratings.moviecatalogservice.controller.*;
-import com.movieratings.moviecatalogservice.model.*;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.*;
 import com.movieratings.moviecatalogservice.service.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -36,14 +36,14 @@ class MovieCatalogControllerTest {
 
     @Test
     void searchDefaultsPageNormalizesAndCachesThenRemembersUser() throws Exception {
-        var result = new MovieSearchResponseDTO(1, 1, 1, List.of(
-                new MovieSummaryResponseDTO("42", "Example", "Overview", "2020-01-01", null, 8.0, 10)));
+        var result = new MovieSearchResponse(1, 1, 1, List.of(
+                new MovieSummaryResponse("42", "Example", "Overview", "2020-01-01", null, 8.0, 10)));
         when(provider.search("example movie", 1)).thenReturn(result);
         mvc.perform(get("/catalog/search").param("query", " Example   MOVIE ").param("userId", "u"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.results[0].movieId").value("42"));
         verify(cache).put(CatalogCache.searchKey("example movie", 1), result, properties().searchTtl());
         verify(cache).remember("u", "example movie");
-        when(cache.get(CatalogCache.searchKey("example movie", 1), MovieSearchResponseDTO.class)).thenReturn(result);
+        when(cache.get(CatalogCache.searchKey("example movie", 1), MovieSearchResponse.class)).thenReturn(result);
         mvc.perform(get("/catalog/search").param("query", "example movie").param("userId", "other"))
                 .andExpect(status().isOk());
         verify(provider, times(1)).search(anyString(), anyInt());
@@ -69,14 +69,14 @@ class MovieCatalogControllerTest {
 
     @Test
     void movieDetailsAreCachedAndProviderErrorsAreNot() throws Exception {
-        var details = new MovieDetailsResponseDTO("42", "tt42", "Example", "Example", "Plot", null,
+        var details = new MovieDetailsResponse("42", "tt42", "Example", "Example", "Plot", null,
                 "2020-01-01", 120, List.of("Drama"), "en", "Released", null, null,
                 8.0, 10, List.of(), List.of("Director"));
         when(provider.movie("42")).thenReturn(details);
         mvc.perform(get("/catalog/movies/42")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.runtimeMinutes").value(120));
         verify(cache).put(CatalogCache.movieKey("42"), details, properties().movieTtl());
-        when(cache.get(CatalogCache.movieKey("42"), MovieDetailsResponseDTO.class)).thenReturn(details);
+        when(cache.get(CatalogCache.movieKey("42"), MovieDetailsResponse.class)).thenReturn(details);
         mvc.perform(get("/catalog/movies/42")).andExpect(status().isOk());
         verify(provider, times(1)).movie("42");
         when(provider.movie("43")).thenThrow(new MovieNotFoundException());

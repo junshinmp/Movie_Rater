@@ -1,12 +1,12 @@
 package com.movieratings.movieinfoservice;
 
-import com.movieratings.movieinfoservice.model.*;
+import com.movieratings.movieinfoservice.model.MovieInfoServiceDtos.*;
 
 public interface IMovieInfo {
-    MovieSearchResponseDTO searchMovies(MediaSearchRequestDTO request);
-    MovieDetailsResponseDTO getMovie(String movieId);
-    MediaSearchResponseDTO searchMedia(MediaSearchRequestDTO request);
-    MediaDetailsResponseDTO mediaFromId(String mediaId);
-    MediaDetailsResponseDTO mediaFromId(String mediaType, String mediaId);
-    MediaExistsResponseDTO mediaExists(String mediaId);
+    MovieSearchResponse searchMovies(MediaSearchRequest request);
+    MovieDetailsResponse getMovie(String movieId);
+    MediaSearchResponse searchMedia(MediaSearchRequest request);
+    MediaDetailsResponse mediaFromId(String mediaId);
+    MediaDetailsResponse mediaFromId(String mediaType, String mediaId);
+    MediaExistsResponse mediaExists(String mediaId);
 }

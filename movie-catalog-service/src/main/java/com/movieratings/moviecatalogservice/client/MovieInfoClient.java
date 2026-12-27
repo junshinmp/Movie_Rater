@@ -7,7 +7,7 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.*;
 import com.movieratings.moviecatalogservice.config.CatalogProperties;
-import com.movieratings.moviecatalogservice.model.*;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.*;
 import com.movieratings.moviecatalogservice.service.*;
 
 /** Catalog metadata requests always go through movie-info-service. */
@@ -30,23 +30,23 @@ public class MovieInfoClient implements MovieProvider {
     }
 
     @Override
-    public MovieSearchResponseDTO search(String query, int page) {
+    public MovieSearchResponse search(String query, int page) {
         return fetch("/movie-info/movies/search?query={query}&page={page}",
-                MovieSearchResponseDTO.class, false, query, page);
+                MovieSearchResponse.class, false, query, page);
     }
 
     @Override
-    public MovieDetailsResponseDTO movie(String movieId) {
-        return fetch("/movie-info/movies/{movieId}", MovieDetailsResponseDTO.class, true, movieId);
+    public MovieDetailsResponse movie(String movieId) {
+        return fetch("/movie-info/movies/{movieId}", MovieDetailsResponse.class, true, movieId);
     }
 
     private <T> T fetch(String uri, Class<T> type, boolean movie, Object... variables) {
         try {
             T response = client.get().uri(uri, variables).retrieve().body(type);
             if (response == null) throw new MovieProviderException(null);
-            if (response instanceof MovieSearchResponseDTO search
+            if (response instanceof MovieSearchResponse search
                     && (search.page() < 1 || search.results() == null)) throw new MovieProviderException(null);
-            if (response instanceof MovieDetailsResponseDTO details
+            if (response instanceof MovieDetailsResponse details
                     && (details.movieId() == null || details.title() == null)) throw new MovieProviderException(null);
             return response;
         } catch (HttpClientErrorException.NotFound exception) {

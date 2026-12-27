@@ -7,7 +7,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import com.movieratings.moviecatalogservice.cache.CatalogCache;
-import com.movieratings.moviecatalogservice.model.MovieSearchResponseDTO;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.MovieSearchResponse;
 import static org.assertj.core.api.Assertions.*;
 
 /** Opt-in test against a disposable Redis instance on REDIS_TEST_PORT. */
@@ -33,11 +33,11 @@ class CatalogRedisIntegrationTest {
             cache.clear(user);
             assertThat(cache.recent(user)).isEmpty();
             String key = "catalog:test:" + user;
-            var result = new MovieSearchResponseDTO(1, 0, 0, List.of());
+            var result = new MovieSearchResponse(1, 0, 0, List.of());
             cache.put(key, result, Duration.ofMillis(100));
-            assertThat(cache.get(key, MovieSearchResponseDTO.class)).isEqualTo(result);
+            assertThat(cache.get(key, MovieSearchResponse.class)).isEqualTo(result);
             Thread.sleep(150);
-            assertThat(cache.get(key, MovieSearchResponseDTO.class)).isNull();
+            assertThat(cache.get(key, MovieSearchResponse.class)).isNull();
             cache.remember(user, "temporary");
             redis.expire(CatalogCache.historyKey(user), Duration.ofMillis(100));
             Thread.sleep(150);

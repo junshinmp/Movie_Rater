@@ -1,8 +1,8 @@
 package com.movieratings.moviecatalogservice.client;
 
-import com.movieratings.moviecatalogservice.model.*;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.*;
 
 public interface MovieProvider {
-    MovieSearchResponseDTO search(String query, int page);
-    MovieDetailsResponseDTO movie(String movieId);
+    MovieSearchResponse search(String query, int page);
+    MovieDetailsResponse movie(String movieId);
 }

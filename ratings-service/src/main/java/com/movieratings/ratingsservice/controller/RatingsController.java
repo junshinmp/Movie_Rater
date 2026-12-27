@@ -5,7 +5,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import com.movieratings.ratingsservice.IRatings;
-import com.movieratings.ratingsservice.model.*;
+import com.movieratings.ratingsservice.model.RatingsServiceDtos.*;
 
 @RestController
 @RequestMapping("/ratings")
@@ -16,27 +16,27 @@ public class RatingsController {
 
     /** Create or replace the rating identified by the request's user and movie. */
     @PostMapping
-    public RatingResponseDTO saveRating(@Valid @RequestBody RatingRequestDTO request) {
+    public RatingResponse saveRating(@Valid @RequestBody RatingRequest request) {
         return ratings.saveRating(request);
     }
 
     @GetMapping("/users/{userId}/movies/{movieId}")
-    public RatingResponseDTO getRating(@PathVariable String userId, @PathVariable String movieId) {
+    public RatingResponse getRating(@PathVariable String userId, @PathVariable String movieId) {
         return ratings.getRating(userId, movieId);
     }
 
     @GetMapping("/users/{userId}")
-    public List<RatingResponseDTO> getUserRatings(@PathVariable String userId) {
+    public List<RatingResponse> getUserRatings(@PathVariable String userId) {
         return ratings.getUserRatings(userId);
     }
 
     @GetMapping("/movies/{movieId}")
-    public List<RatingResponseDTO> getMovieRatings(@PathVariable String movieId) {
+    public List<RatingResponse> getMovieRatings(@PathVariable String movieId) {
         return ratings.getMovieRatings(movieId);
     }
 
     @GetMapping("/movies/{movieId}/summary")
-    public MovieRatingSummaryResponseDTO getMovieSummary(@PathVariable String movieId) {
+    public MovieRatingSummaryResponse getMovieSummary(@PathVariable String movieId) {
         return ratings.getMovieSummary(movieId);
     }
 

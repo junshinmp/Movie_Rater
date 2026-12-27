@@ -3,7 +3,7 @@ package com.movieratings.ratingsservice;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import com.movieratings.ratingsservice.model.RatingRequestDTO;
+import com.movieratings.ratingsservice.model.RatingsServiceDtos.RatingRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
@@ -19,7 +19,7 @@ class RatingsApplicationTest {
 
     @Test
     void applicationWiresServiceWithoutOtherComponents() {
-        ratings.saveRating(new RatingRequestDTO("context-movie", "context-user", 4.0));
+        ratings.saveRating(new RatingRequest("context-movie", "context-user", 4.0));
         assertThat(ratings.getRating("context-user", "context-movie").rating()).isEqualTo(4.0);
     }
 }

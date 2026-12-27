@@ -6,7 +6,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import com.movieratings.movieinfoservice.config.TmdbProperties;
-import com.movieratings.movieinfoservice.model.MediaSearchRequestDTO;
+import com.movieratings.movieinfoservice.model.MovieInfoServiceDtos.MediaSearchRequest;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
@@ -47,7 +47,7 @@ class TMDBServiceTest {
                   {"id":42,"title":"Example","overview":"Plot","release_date":"2020-01-01",
                    "poster_path":null,"vote_average":7.5,"vote_count":20,"extra":"ignored"}]}
                 """, MediaType.APPLICATION_JSON));
-        var response = service.searchMovies(new MediaSearchRequestDTO("a & b?", 2));
+        var response = service.searchMovies(new MediaSearchRequest("a & b?", 2));
         assertThat(response.page()).isEqualTo(2);
         assertThat(response.results().getFirst().movieId()).isEqualTo("42");
         assertThat(response.results().getFirst().posterPath()).isNull();
@@ -62,7 +62,7 @@ class TMDBServiceTest {
                   {"id":42,"media_type":"tv","name":"Show","first_air_date":"2020-01-01"},
                   {"id":43,"media_type":"person","name":"Person"}]}
                 """, MediaType.APPLICATION_JSON));
-        var response = service.searchMedia(new MediaSearchRequestDTO("example", null));
+        var response = service.searchMedia(new MediaSearchRequest("example", null));
         assertThat(response.results()).hasSize(2);
         assertThat(response.totalResults()).isEqualTo(3);
         assertThat(response.results().get(1).mediaType()).isEqualTo("tv");
@@ -135,7 +135,7 @@ class TMDBServiceTest {
         assertThatThrownBy(() -> service.mediaFromId("42")).isInstanceOf(TmdbUnavailableException.class);
         assertThatThrownBy(() -> service.mediaFromId("42")).isInstanceOf(TmdbUnavailableException.class);
         for (String invalid : invalidBodies) {
-            assertThatThrownBy(() -> service.searchMovies(new MediaSearchRequestDTO("movie", 1)))
+            assertThatThrownBy(() -> service.searchMovies(new MediaSearchRequest("movie", 1)))
                     .as("Reject malformed response body: %s", invalid)
                     .isInstanceOf(TmdbUnavailableException.class);
         }

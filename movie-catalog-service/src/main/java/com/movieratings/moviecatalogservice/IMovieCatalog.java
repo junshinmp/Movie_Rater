@@ -1,10 +1,10 @@
 package com.movieratings.moviecatalogservice;
 
-import com.movieratings.moviecatalogservice.model.*;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.*;
 
 public interface IMovieCatalog {
-    MovieSearchResponseDTO searchMovies(MovieSearchRequestDTO request);
-    MovieDetailsResponseDTO getMovie(String movieId);
-    RecentSearchesResponseDTO getRecentSearches(String userId);
+    MovieSearchResponse searchMovies(MovieSearchRequest request);
+    MovieDetailsResponse getMovie(String movieId);
+    RecentSearchesResponse getRecentSearches(String userId);
     void clearRecentSearches(String userId);
 }

@@ -1,15 +1,15 @@
 package com.movieratings.ratingsservice;
 
 import java.util.List;
-import com.movieratings.ratingsservice.model.RatingRequestDTO;
-import com.movieratings.ratingsservice.model.RatingResponseDTO;
-import com.movieratings.ratingsservice.model.MovieRatingSummaryResponseDTO;
+import com.movieratings.ratingsservice.model.RatingsServiceDtos.RatingRequest;
+import com.movieratings.ratingsservice.model.RatingsServiceDtos.RatingResponse;
+import com.movieratings.ratingsservice.model.RatingsServiceDtos.MovieRatingSummaryResponse;
 
 public interface IRatings {
-    RatingResponseDTO saveRating(RatingRequestDTO request);
-    RatingResponseDTO getRating(String userId, String movieId);
-    List<RatingResponseDTO> getUserRatings(String userId);
-    List<RatingResponseDTO> getMovieRatings(String movieId);
-    MovieRatingSummaryResponseDTO getMovieSummary(String movieId);
+    RatingResponse saveRating(RatingRequest request);
+    RatingResponse getRating(String userId, String movieId);
+    List<RatingResponse> getUserRatings(String userId);
+    List<RatingResponse> getMovieRatings(String movieId);
+    MovieRatingSummaryResponse getMovieSummary(String movieId);
     void deleteRating(String userId, String movieId);
 }
