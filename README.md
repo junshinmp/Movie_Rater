@@ -44,7 +44,7 @@ Movie_Rater/
 Planned frontend structure, following the example application:
 
 ```text
-media_rating_frontend/           # Planned React + Vite client; not yet included
+Movie_Rater_Frontend/           # Planned React + Vite client; not yet included
 ├── src/
 │   ├── Components/              # Header, MediaInfo, ReviewForm, WelcomeDash
 │   └── Pages/                   # ReviewPage, SearchMediaPage, UserPage, UserSettings
@@ -208,3 +208,4 @@ The React + Vite frontend will be implemented independently using the Components
 * [ ] Implement the React + Vite frontend with shared Components and Pages
 * [ ] Connect frontend search, ratings, account, and settings flows to the services
 * [ ] Integrate user authentication into Ratings and Catalog
+* [ ] Configure Docker Compose and Create functionality for easier running.
