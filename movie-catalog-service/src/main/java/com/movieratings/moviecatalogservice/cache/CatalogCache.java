@@ -5,14 +5,17 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.json.JsonMapper;
+
 import com.movieratings.moviecatalogservice.config.CatalogProperties;
+
+import tools.jackson.databind.json.JsonMapper;
  
 @Component
 public class CatalogCache {

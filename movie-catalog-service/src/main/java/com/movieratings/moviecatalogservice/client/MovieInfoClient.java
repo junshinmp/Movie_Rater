@@ -2,13 +2,19 @@ package com.movieratings.moviecatalogservice.client;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.*;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
 import com.movieratings.moviecatalogservice.config.CatalogProperties;
-import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.*;
-import com.movieratings.moviecatalogservice.service.*;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.MovieDetailsResponse;
+import com.movieratings.moviecatalogservice.model.MovieCatalogServiceDtos.MovieSearchResponse;
+import com.movieratings.moviecatalogservice.service.MovieNotFoundException;
+import com.movieratings.moviecatalogservice.service.MovieProviderException;
 
 /** Catalog metadata requests always go through movie-info-service. */
 @Component
@@ -42,12 +48,26 @@ public class MovieInfoClient implements MovieProvider {
 
     private <T> T fetch(String uri, Class<T> type, boolean movie, Object... variables) {
         try {
+            // Get the response from calling the 
             T response = client.get().uri(uri, variables).retrieve().body(type);
-            if (response == null) throw new MovieProviderException(null);
+            
+            // If there is no proper response, throw an exception
+            if (response == null) {
+                throw new MovieProviderException(null);
+            }
+            
+            // If there are no results from the search, throw an exception
             if (response instanceof MovieSearchResponse search
-                    && (search.page() < 1 || search.results() == null)) throw new MovieProviderException(null);
+                    && (search.page() < 1 || search.results() == null)) {
+                throw new MovieProviderException(null);
+            }
+            
+            // If 
             if (response instanceof MovieDetailsResponse details
-                    && (details.movieId() == null || details.title() == null)) throw new MovieProviderException(null);
+                    && (details.movieId() == null || details.title() == null)){
+                throw new MovieProviderException(null);
+            }
+
             return response;
         } catch (HttpClientErrorException.NotFound exception) {
             if (movie) throw new MovieNotFoundException();

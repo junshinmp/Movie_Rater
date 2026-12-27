@@ -139,6 +139,8 @@ The controller and `IRatings` service interface use `RatingRequest` for create/u
 
 `movie-info-service` is the only service that contacts TMDB. It adapts the supplied `TMDBService` implementation into the same interface/service/controller/DTO structure as ratings: `IMovieInfo` → `TMDBService` → `MovieInfoController`, with validated request and response records in `model`.
 
+`IMovieInfo` accepts only search text (a movie title or keywords), an optional page, and media IDs/types as needed by each operation. Clients and controllers never supply a provider URL. `TMDBService` selects the provider URI from its internal operations and supplies the configured base URL, API key, and provider query parameters.
+
 Start it on port 8082 with your TMDB **v3 API key** in the environment:
 
 ```sh

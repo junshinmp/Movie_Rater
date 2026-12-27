@@ -1,9 +1,13 @@
 package com.movieratings.moviecatalogservice.controller;
 
 import org.springframework.dao.DataAccessException;
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
-import com.movieratings.moviecatalogservice.service.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import com.movieratings.moviecatalogservice.service.MovieNotFoundException;
+import com.movieratings.moviecatalogservice.service.MovieProviderException;
 
 @RestControllerAdvice
 public class MovieCatalogExceptionHandler {

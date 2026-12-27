@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import com.movieratings.movieinfoservice.IMovieInfo;
 import com.movieratings.movieinfoservice.config.TmdbProperties;
 import com.movieratings.movieinfoservice.model.MovieInfoServiceDtos.MediaSearchRequest;
 import static org.assertj.core.api.Assertions.*;
@@ -68,6 +69,20 @@ class TMDBServiceTest {
         assertThat(response.results().get(1).mediaType()).isEqualTo("tv");
         assertThat(response.results().get(1).title()).isEqualTo("Show");
         assertThat(response.results().get(1).releaseDate()).isEqualTo("2020-01-01");
+    }
+
+    @Test
+    void urlShapedSearchTextIsEncodedAsDataAtTheServicesMovieSearchRoute() {
+        server.expect(requestTo("https://example.test/search/movie?query=https%3A%2F%2Fother.test%2Fmovie%3Fapi_key%3Dcaller%26page%3D99&include_adult=false&language=en-US&page=1&api_key=test-key"))
+                .andRespond(withSuccess("""
+                {"page":1,"total_pages":0,"total_results":0,"results":[]}
+                """, MediaType.APPLICATION_JSON));
+
+        IMovieInfo movieInfo = service;
+        var response = movieInfo.searchMovies(new MediaSearchRequest("https://other.test/movie?api_key=caller&page=99", null));
+
+        assertThat(response.page()).isEqualTo(1);
+        assertThat(response.results()).isEmpty();
     }
 
     @Test
@@ -143,8 +158,10 @@ class TMDBServiceTest {
 
     @Test
     void invalidIdsTypesAndMissingCredentialsDoNotCallProvider() {
-        for (String id : new String[]{null, " ", "0", "-1", "abc", "2147483648"}) {
+        for (String id : new String[]{null, " ", "0", "-1", "abc", "2147483648", "https://other.test/movie/42", "/movie/42"}) {
             assertThatThrownBy(() -> service.mediaFromId(id)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> service.getMovie(id)).isInstanceOf(IllegalArgumentException.class);
+            assertThat(service.mediaExists(id).exists()).isFalse();
         }
         assertThatThrownBy(() -> service.mediaFromId("person", "42")).isInstanceOf(IllegalArgumentException.class);
         var missing = new TMDBService(new TmdbProperties("https://example.test", ""), RestClient.builder());

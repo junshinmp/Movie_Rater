@@ -18,6 +18,24 @@ import com.movieratings.movieinfoservice.model.MovieInfoServiceDtos.*;
 /** TMDB gateway adapted from the supplied TMDBService; returns DTOs rather than raw JSON. */
 @Service
 public class TMDBService implements IMovieInfo {
+    /** Provider routes are selected by the operation, never supplied by a caller. */
+    private enum Operation {
+        SEARCH_MOVIES("/search/movie?query={query}&include_adult=false&language=en-US&page={page}", false),
+        SEARCH_MEDIA("/search/multi?query={query}&include_adult=false&language=en-US&page={page}", false),
+        MOVIE_DETAILS("/movie/{id}?language=en-US&append_to_response=credits,external_ids", true),
+        TV_DETAILS("/tv/{id}?language=en-US&append_to_response=credits,external_ids", true),
+        MOVIE_EXISTS("/movie/{id}?language=en-US", true),
+        TV_EXISTS("/tv/{id}?language=en-US", true);
+
+        private final String uriTemplate;
+        private final boolean detail;
+
+        Operation(String uriTemplate, boolean detail) {
+            this.uriTemplate = uriTemplate;
+            this.detail = detail;
+        }
+    }
+
     private final RestClient client;
     private final String apiKey;
     private final JsonMapper json = JsonMapper.builder().build();
@@ -40,7 +58,7 @@ public class TMDBService implements IMovieInfo {
     @Override
     public MovieSearchResponse searchMovies(MediaSearchRequest request) {
         validateSearch(request);
-        JsonNode root = search("movie", request);
+        JsonNode root = search(Operation.SEARCH_MOVIES, request);
         var results = nodes(root.path("results")).stream().map(m -> {
             validateMedia(m, "movie");
             return new MovieSummaryResponse(text(m, "id"), text(m, "title"), text(m, "overview"),
@@ -53,7 +71,7 @@ public class TMDBService implements IMovieInfo {
     @Override
     public MediaSearchResponse searchMedia(MediaSearchRequest request) {
         validateSearch(request);
-        JsonNode root = search("multi", request);
+        JsonNode root = search(Operation.SEARCH_MEDIA, request);
         var results = nodes(root.path("results")).stream()
                 .filter(m -> "movie".equals(text(m, "media_type")) || "tv".equals(text(m, "media_type")))
                 .map(m -> {
@@ -68,9 +86,8 @@ public class TMDBService implements IMovieInfo {
                 root.path("total_results").asInt(), results);
     }
 
-    private JsonNode search(String type, MediaSearchRequest request) {
-        JsonNode root = fetch("/search/" + type + "?query={query}&include_adult=false&language=en-US&page={page}",
-                false, request.query().strip(), request.page());
+    private JsonNode search(Operation operation, MediaSearchRequest request) {
+        JsonNode root = fetch(operation, request.query().strip(), request.page());
         if (!root.path("results").isArray() || !root.path("page").isIntegralNumber()
                 || !root.path("total_pages").isIntegralNumber() || !root.path("total_results").isIntegralNumber())
             throw new TmdbUnavailableException(null);
@@ -97,7 +114,7 @@ public class TMDBService implements IMovieInfo {
     public MediaDetailsResponse mediaFromId(String mediaType, String mediaId) {
         validateId(mediaId);
         validateType(mediaType);
-        JsonNode m = fetch("/" + mediaType + "/{id}?language=en-US&append_to_response=credits,external_ids", true, mediaId);
+        JsonNode m = fetch(mediaType.equals("tv") ? Operation.TV_DETAILS : Operation.MOVIE_DETAILS, mediaId);
         validateMedia(m, mediaType);
         boolean tv = mediaType.equals("tv");
         Integer runtime = integer(m, "runtime");
@@ -124,11 +141,11 @@ public class TMDBService implements IMovieInfo {
     public MediaExistsResponse mediaExists(String mediaId) {
         if (!validId(mediaId)) return new MediaExistsResponse(mediaId, false);
         try {
-            validateMedia(fetch("/movie/{id}?language=en-US", true, mediaId), "movie");
+            validateMedia(fetch(Operation.MOVIE_EXISTS, mediaId), "movie");
             return new MediaExistsResponse(mediaId, true);
         } catch (MediaNotFoundException exception) {
             try {
-                validateMedia(fetch("/tv/{id}?language=en-US", true, mediaId), "tv");
+                validateMedia(fetch(Operation.TV_EXISTS, mediaId), "tv");
                 return new MediaExistsResponse(mediaId, true);
             } catch (MediaNotFoundException missing) {
                 return new MediaExistsResponse(mediaId, false);
@@ -136,18 +153,19 @@ public class TMDBService implements IMovieInfo {
         }
     }
 
-    private JsonNode fetch(String uri, boolean detail, Object... variables) {
+    private JsonNode fetch(Operation operation, Object... variables) {
         if (apiKey == null || apiKey.isBlank()) throw new TmdbUnavailableException(null);
         var arguments = new ArrayList<Object>(List.of(variables));
         arguments.add(apiKey);
         try {
-            String body = client.get().uri(uri + "&api_key={apiKey}", arguments.toArray()).retrieve().body(String.class);
+            String body = client.get().uri(operation.uriTemplate + "&api_key={apiKey}", arguments.toArray())
+                    .retrieve().body(String.class);
             if (body == null || body.isBlank()) throw new TmdbUnavailableException(null);
             JsonNode root = json.readTree(body);
             if (root == null || !root.isObject()) throw new TmdbUnavailableException(null);
             return root;
         } catch (HttpClientErrorException.NotFound exception) {
-            if (detail) throw new MediaNotFoundException();
+            if (operation.detail) throw new MediaNotFoundException();
             throw new TmdbUnavailableException(exception);
         } catch (RestClientException | tools.jackson.core.JacksonException exception) {
             throw new TmdbUnavailableException(exception);
