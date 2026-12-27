@@ -164,7 +164,7 @@ public class TMDBService implements IMovieInfo {
     }
     private static boolean validId(String id) {
         if (id == null || !id.matches("[1-9][0-9]{0,9}")) return false;
-        try { Integer.parseInt(id); return true; }
+        try { Integer.valueOf(id); return true; }
         catch (NumberFormatException exception) { return false; }
     }
     private static void validateType(String type) {
@@ -179,7 +179,7 @@ public class TMDBService implements IMovieInfo {
         return node.isArray() ? StreamSupport.stream(node.spliterator(), false).toList() : List.of();
     }
     private static String text(JsonNode node, String field) {
-        return node.path(field).isMissingNode() || node.path(field).isNull() ? null : node.path(field).asText();
+        return node.path(field).isMissingNode() || node.path(field).isNull() ? null : node.path(field).asString();
     }
     private static Integer integer(JsonNode node, String field) {
         return node.path(field).isNumber() ? node.path(field).asInt() : null;
