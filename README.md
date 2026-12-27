@@ -208,3 +208,4 @@ The React + Vite frontend will be implemented independently using the Components
 * [ ] Implement the React + Vite frontend with shared Components and Pages
 * [ ] Connect frontend search, ratings, account, and settings flows to the services
 * [ ] Integrate user authentication into Ratings and Catalog
+* [ ] Configure Docker Compose and Create functionality for easier running.
