@@ -44,7 +44,7 @@ Movie_Rater/
 Planned frontend structure, following the example application:
 
 ```text
-media_rating_frontend/           # Planned React + Vite client; not yet included
+Movie_Rater_Frontend/           # Planned React + Vite client; not yet included
 ├── src/
 │   ├── Components/              # Header, MediaInfo, ReviewForm, WelcomeDash
 │   └── Pages/                   # ReviewPage, SearchMediaPage, UserPage, UserSettings
