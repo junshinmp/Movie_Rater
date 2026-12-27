@@ -27,6 +27,7 @@ class TMDBServiceTest {
             """;
 
     @BeforeEach
+    @SuppressWarnings("unused") // Invoked reflectively by JUnit before each test.
     void setup() {
         var builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
@@ -34,6 +35,7 @@ class TMDBServiceTest {
     }
 
     @AfterEach
+    @SuppressWarnings("unused") // Invoked reflectively by JUnit after each test.
     void verify() { server.verify(); }
 
     @Test
@@ -132,8 +134,9 @@ class TMDBServiceTest {
         assertThatThrownBy(() -> service.mediaFromId("42")).isInstanceOf(TmdbUnavailableException.class);
         assertThatThrownBy(() -> service.mediaFromId("42")).isInstanceOf(TmdbUnavailableException.class);
         assertThatThrownBy(() -> service.mediaFromId("42")).isInstanceOf(TmdbUnavailableException.class);
-        for (String ignored : invalidBodies) {
+        for (String invalid : invalidBodies) {
             assertThatThrownBy(() -> service.searchMovies(new MediaSearchRequestDTO("movie", 1)))
+                    .as("Reject malformed response body: %s", invalid)
                     .isInstanceOf(TmdbUnavailableException.class);
         }
     }
