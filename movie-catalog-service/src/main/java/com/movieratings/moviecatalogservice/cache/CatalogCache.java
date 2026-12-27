@@ -13,7 +13,7 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 import com.movieratings.moviecatalogservice.config.CatalogProperties;
-
+ 
 @Component
 public class CatalogCache {
     private static final Logger log = LoggerFactory.getLogger(CatalogCache.class);
