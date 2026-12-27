@@ -1,5 +1,6 @@
 package com.movieratings.userservice.service;
 
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.*;
 import java.util.*;
@@ -16,6 +17,7 @@ import com.movieratings.userservice.model.UserServiceDtos.*;
 @Service
 public class UserService implements IUser {
     private final UserStore store;
+    private final UserSettingsStore settingsStore;
     private final Duration sessionTtl;
     private final Clock clock;
     private final PasswordEncoder passwords = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
@@ -25,16 +27,29 @@ public class UserService implements IUser {
 
     @Autowired
     public UserService(@Value("${users.storage.file:data/users.json}") String filename,
+                       @Value("${users.settings.storage.file:data/user-settings.json}") String settingsFilename,
                        @Value("${users.session-ttl:12h}") Duration sessionTtl) {
+        this(filename, settingsFilename, sessionTtl, Clock.systemUTC());
+    }
+
+    public UserService(String filename, Duration sessionTtl) {
         this(filename, sessionTtl, Clock.systemUTC());
     }
 
     public UserService(String filename, Duration sessionTtl, Clock clock) {
+        this(filename, Path.of(filename).toAbsolutePath().resolveSibling("user-settings.json").toString(), sessionTtl, clock);
+    }
+
+    public UserService(String filename, String settingsFilename, Duration sessionTtl, Clock clock) {
         if (sessionTtl == null || sessionTtl.isNegative() || sessionTtl.isZero()
                 || sessionTtl.compareTo(Duration.ofDays(30)) > 0) {
             throw new IllegalArgumentException("users.session-ttl must be positive and at most 30 days");
         }
+        if (Path.of(filename).toAbsolutePath().normalize().equals(Path.of(settingsFilename).toAbsolutePath().normalize())) {
+            throw new IllegalArgumentException("Account and settings storage files must be different");
+        }
         this.store = new UserStore(filename);
+        this.settingsStore = new UserSettingsStore(settingsFilename);
         this.sessionTtl = sessionTtl;
         this.clock = Objects.requireNonNull(clock);
     }
@@ -109,9 +124,35 @@ public class UserService implements IUser {
         List<StoredUser> users = store.read();
         StoredUser user = authenticatedUser(token, users);
         verifyPassword(request.password(), user);
+        // Remove settings first: a settings storage failure must not leave an orphan after account deletion.
+        settingsStore.delete(user.userId());
         users.remove(user);
         store.write(users);
         revokeSessions(user.userId());
+    }
+
+    @Override
+    public synchronized UserSettingsResponse getSettings(String token) {
+        StoredUser user = authenticatedUser(token, store.read());
+        return settingsStore.get(user.userId());
+    }
+
+    @Override
+    public synchronized UserSettingsResponse updateSettings(String token, UpdateUserSettingsRequest request) {
+        StoredUser user = authenticatedUser(token, store.read());
+        requireRequest(request);
+        if (request.theme() == null && request.timezone() == null) {
+            throw new IllegalArgumentException("At least one of theme or timezone is required");
+        }
+        if (request.theme() != null) UserSettingsStore.validateTheme(request.theme());
+        if (request.timezone() != null) UserSettingsStore.validateTimezone(request.timezone());
+        return settingsStore.update(user.userId(), request);
+    }
+
+    @Override
+    public synchronized void resetSettings(String token) {
+        StoredUser user = authenticatedUser(token, store.read());
+        settingsStore.delete(user.userId());
     }
 
     private StoredUser authenticatedUser(String token, List<StoredUser> users) {

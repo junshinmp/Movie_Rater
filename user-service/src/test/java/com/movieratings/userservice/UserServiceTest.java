@@ -77,6 +77,9 @@ class UserServiceTest {
         assertThat(users.getCurrentUser(token).username()).isEqualTo("alice");
         clock.now = clock.now.plusSeconds(1);
         assertUnauthorized(() -> users.getCurrentUser(token));
+        assertUnauthorized(() -> users.getSettings(token));
+        assertUnauthorized(() -> users.updateSettings(token, new UpdateUserSettingsRequest("dark", null)));
+        assertUnauthorized(() -> users.resetSettings(token));
     }
 
     @Test

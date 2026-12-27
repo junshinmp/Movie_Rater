@@ -102,4 +102,55 @@ class UserControllerTest {
         return tools.jackson.databind.json.JsonMapper.builder().build()
                 .readTree(result.getResponse().getContentAsString()).get("accessToken").asString();
     }
+
+    @Test
+    void settingsCanBeReadUpdatedAndResetWithValidation() throws Exception {
+        mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(CREDENTIALS))
+                .andExpect(status().isCreated());
+        String authorization = "Bearer " + login(CREDENTIALS);
+        mvc.perform(get("/users/me/settings").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.userId").isNotEmpty()).andExpect(jsonPath("$.theme").value("system"))
+                .andExpect(jsonPath("$.timezone").value("UTC"));
+        mvc.perform(patch("/users/me/settings").header("Authorization", authorization)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"theme\":\"dark\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.theme").value("dark"))
+                .andExpect(jsonPath("$.timezone").value("UTC"));
+        mvc.perform(patch("/users/me/settings").header("Authorization", authorization)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"timezone\":\"America/New_York\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.theme").value("dark"))
+                .andExpect(jsonPath("$.timezone").value("America/New_York"));
+        for (String invalid : new String[]{"{}", "null", "{", "[]", "{\"theme\":\"blue\"}",
+                "{\"theme\":\"\"}", "{\"timezone\":\"\"}", "{\"timezone\":\"Mars/Olympus\"}",
+                "{\"theme\":null,\"timezone\":null}", "{\"theme\":{}}"}) {
+            mvc.perform(patch("/users/me/settings").header("Authorization", authorization)
+                    .contentType(MediaType.APPLICATION_JSON).content(invalid)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(get("/users/me/settings").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.theme").value("dark"))
+                .andExpect(jsonPath("$.timezone").value("America/New_York"));
+        mvc.perform(delete("/users/me/settings").header("Authorization", authorization))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        mvc.perform(get("/users/me/settings").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.theme").value("system"))
+                .andExpect(jsonPath("$.timezone").value("UTC"));
+    }
+
+    @Test
+    void settingsRequireAuthenticationAndStorageFailuresAreSanitized() throws Exception {
+        mvc.perform(get("/users/me/settings")).andExpect(status().isUnauthorized());
+        mvc.perform(patch("/users/me/settings").contentType(MediaType.APPLICATION_JSON).content("{\"theme\":\"dark\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete("/users/me/settings")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(CREDENTIALS))
+                .andExpect(status().isCreated());
+        String authorization = "Bearer " + login(CREDENTIALS);
+        Files.writeString(directory.resolve("user-settings.json"), "broken");
+        mvc.perform(get("/users/me/settings").header("Authorization", authorization))
+                .andExpect(status().isInternalServerError()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.detail").value("User storage is unavailable"));
+        mvc.perform(patch("/users/me/settings").header("Authorization", authorization)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"theme\":\"dark\"}"))
+                .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.detail").value("User storage is unavailable"));
+    }
 }

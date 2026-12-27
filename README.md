@@ -21,6 +21,9 @@ mvn -f user-service/pom.xml test
 | GET | `/users/me` | Get the authenticated account |
 | PUT | `/users/me/password` | Change password using `currentPassword` and `newPassword`; returns 204 and revokes all account sessions |
 | DELETE | `/users/me` | Delete the authenticated account using `{ "password": "..." }`; returns 204 and revokes all account sessions |
+| GET | `/users/me/settings` | Get the authenticated user's global preferences, including defaults |
+| PATCH | `/users/me/settings` | Update theme and/or timezone; returns the complete saved settings |
+| DELETE | `/users/me/settings` | Reset preferences to defaults; returns 204 |
 
 Create and log in:
 
@@ -49,9 +52,31 @@ Passwords are salted and hashed using Spring Security's `Pbkdf2PasswordEncoder.d
 | --- | --- |
 | `server.port` | `8083` |
 | `users.storage.file` | `USERS_STORAGE_FILE`, or `data/users.json` |
+| `users.settings.storage.file` | `USERS_SETTINGS_STORAGE_FILE`, or `data/user-settings.json`; must differ from the account file |
 | `users.session-ttl` | `USERS_SESSION_TTL`, or `12h`; must be positive and at most 30 days |
 
 Accounts are stored as a JSON array, replaced through a temporary file, atomically where supported. Files are owner-readable/writable on POSIX filesystems. A missing file starts empty; corrupt, duplicate or inaccessible data returns a sanitized 500 and is never silently reset. Run one user-service instance per storage file; synchronized operations serialize account and session changes within that instance. Protect the storage directory and its backups as credential data. Tests use temporary files, a controllable clock, and in-process MVC, without external infrastructure.
+
+Global preferences belong to an individual account and can be accessed wherever the client uses that account. `UserSettingsResponse` contains `userId`, `theme` and `timezone`. New accounts and accounts with no saved settings return `theme: "system"` and `timezone: "UTC"`; reading defaults does not create a settings file. Allowed themes are `system`, `light`, and `dark` (case-sensitive). Timezones must be valid Java `ZoneId` values, such as `America/New_York`, `Asia/Seoul`, `UTC`, or `+05:30`; blank values and IDs longer than 100 characters are rejected. The timezone preference is returned to clients; it does not change server clocks or the UTC timestamps used for accounts and sessions.
+
+```sh
+curl -X PATCH http://localhost:8083/users/me/settings \
+  -H "Authorization: Bearer $USER_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"theme":"dark","timezone":"America/New_York"}'
+
+curl http://localhost:8083/users/me/settings -H "Authorization: Bearer $USER_TOKEN"
+```
+
+`UpdateUserSettingsRequest` supports partial updates: omitted or null fields keep their current values, and at least one non-null field is required. Invalid updates return 400 without changing either file. Use `DELETE /users/me/settings` to reset both values. All settings endpoints require a live bearer session and derive the owner from that session, so a caller cannot select another account's settings. Settings survive logout, password changes and application restarts, and are stored as a JSON array in the separate settings file, for example:
+
+```json
+[
+  { "userId": "b145ed4b-2d69-4c59-b804-f352dc15ff73", "theme": "dark", "timezone": "America/New_York" }
+]
+```
+
+Settings use the same temporary-file replacement, POSIX file permissions, single-instance ownership and sanitized storage errors as accounts. Corrupt or inaccessible settings fail reads, updates and resets instead of silently returning defaults. Account deletion removes saved settings before deleting the account; a settings failure leaves the account intact. Changes across the two files are not transactional: if settings removal succeeds but writing the account file fails, the account remains with default settings and its sessions remain valid. Password confirmation occurs before either file changes.
 
 This service manages its own accounts and sessions. Ratings and catalog still accept caller-provided user IDs; they do not yet validate these bearer tokens. Account deletion does not remove ratings or catalog search history. A deployment needs HTTPS, login rate limiting at ingress, and authentication integration in those services before exposing private user data. Email verification and password recovery are not included because no email provider or verified account contact is configured.
 

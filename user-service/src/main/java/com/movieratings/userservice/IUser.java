@@ -9,4 +9,7 @@ public interface IUser {
     UserResponse getCurrentUser(String token);
     void changePassword(String token, ChangePasswordRequest request);
     void deleteUser(String token, DeleteUserRequest request);
+    UserSettingsResponse getSettings(String token);
+    UserSettingsResponse updateSettings(String token, UpdateUserSettingsRequest request);
+    void resetSettings(String token);
 }

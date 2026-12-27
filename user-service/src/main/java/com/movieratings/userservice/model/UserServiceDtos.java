@@ -30,4 +30,9 @@ public final class UserServiceDtos {
     }
 
     public record UserResponse(String userId, String username, java.time.Instant createdAt) {}
+
+    /** Omitted or null fields retain their current values; at least one field is required. */
+    public record UpdateUserSettingsRequest(String theme, String timezone) {}
+
+    public record UserSettingsResponse(String userId, String theme, String timezone) {}
 }

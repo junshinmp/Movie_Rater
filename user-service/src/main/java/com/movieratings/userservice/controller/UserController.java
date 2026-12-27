@@ -53,4 +53,21 @@ public class UserController {
         }
         return authorization.substring(7);
     }
+
+    @GetMapping("/me/settings")
+    public UserSettingsResponse settings(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return users.getSettings(token(authorization));
+    }
+
+    @PatchMapping("/me/settings")
+    public UserSettingsResponse updateSettings(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+                                               @RequestBody UpdateUserSettingsRequest request) {
+        return users.updateSettings(token(authorization), request);
+    }
+
+    @DeleteMapping("/me/settings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetSettings(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        users.resetSettings(token(authorization));
+    }
 }
